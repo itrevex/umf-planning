@@ -1,0 +1,77 @@
+# Stage 1: staging
+
+Staging is temporary: up while testing, destroyed afterwards (D32, [target.md](target.md#staging-exists-only-when-needed-d32)).
+
+## A. Application changes (`umf-backend-app`)
+
+Built and tested on 2026-12-01 (not yet committed):
+
+- [x] Settings from the environment, then the `RUNTIME_CONFIG` secret; no `.env`
+- [x] `/healthz` (no database) and `/readyz`; `/healthcheck` unchanged
+- [x] The task's own address accepted in `ALLOWED_HOSTS`
+- [x] Django admin's static files (WhiteNoise, collected in the image build)
+- [x] `DB_SSLMODE` (set `require`)
+- [x] JSON logs; Sentry started, with personal data removed
+- [x] Private photos: links signed on the way out, `PHOTO_URL_EXPIRY` (default 1 hour)
+- [x] `scripts/sanitize.sql` masks all personal data; recordings re-made
+- [x] `ci.yml`: lint, migrations check, image build (**the image has not been built yet**; first push proves it)
+- [x] Run locally with deployed settings: health checks, admin styling, GraphQL
+
+Still to do:
+
+- [ ] Tests in CI: put the masked database in a private bucket for CI to fetch (today they run only on commit and push)
+- [ ] A command that creates the restricted (and monitoring) database users
+- [ ] `deploy.yml` (build, push, provision the user, migrate, `sync_schedules`, roll, smoke test), once the Terraform names exist
+- [ ] Import from a database on a **different server**, runnable as a one-off task with `psql` and `pg_dump` 18
+- [ ] Alert when a daily job does not finish
+- [x] `/stream` removed from the app, dashboard and mobile (D34)
+
+## B. Terraform
+
+- [x] `umf-app-iac` created and pushed (private): state bootstrap, `account` and `foundation` written; offline tests,
+      TFLint, Checkov and CI pass. Infracost: about $6 a month fixed, plus GuardDuty and audit events by use
+- [ ] **Apply them** (needs the `umf-sso` profile): state, then `account`, then `foundation` staging
+- [ ] `foundation`, `platform`, `backend` for staging; then `observability` (Grafana)
+- [ ] `env-up.sh` and `env-down.sh`, as manual workflows too; daily "still running" check; refuse production
+- [ ] Put the masked database in the foundation bucket, and the task that loads it
+- [ ] `deploy.yml` skips the deploy when the environment is down
+- [ ] The task role may read and write the photo bucket (signed links work only for what the role may read)
+- [ ] Compliance tests (region, database private and encrypted, TLS, no public buckets), TFLint, Checkov; CI applies on the `staging` branch
+- [ ] Price it with Infracost and compare with [target.md](target.md)
+
+First bring-up: state → `foundation` (once) → fill the runtime secret and label it `LIVE` → push an image → `env-up.sh`
+→ first admin. Later bring-ups are `env-up.sh` alone.
+
+## C. Take over from the old staging
+
+- [ ] Stop the old pipelines deploying staging (`umf-backend`: the `staging` branch jobs; `umf-dashboard`: staging deploys)
+- [ ] Create `backend-test.umfapp.com` for the new load balancer (I4); the old record is deleted
+- [ ] New app's `staging` branch deploys it
+- [ ] Staging dashboard: bring its `staging` branch up to `master`; it deploys to `https://umf-loan-app.web.app`, which
+      calls `backend-test.umfapp.com`. Set staging's `CORS_ALLOWED_ORIGINS` to that address
+
+## D. Safety settings
+
+The deployed settings **default to sending real SMS and moving real money**. Staging must set, in Terraform:
+
+| Setting | Staging |
+|---|---|
+| `NOTIFICATIONS_BACKEND` | `console`, until a deliberate SMS test (codes then appear in the logs) |
+| `PAYMENTS_BACKEND` | `console`; then `live` against Airtel's **test** host (`AIRTEL_API_BASE_URL`) with test credentials |
+| Secrets | New ones, in `umf-staging/backend/runtime`. Nothing shared with production (`JWT_SECRET`, callback secret, keys) |
+| Introspection | Off, as in production |
+
+The deployed settings also refuse to start without Africa's Talking, Airtel and Firebase values: use test or dummy ones.
+
+## E. Prove it (exit criteria)
+
+- [ ] [../uat-local.md](../uat-local.md) repeated on staging, dashboard and a staging build of the mobile app
+- [ ] Contract suite and callback cases pass against the staging address
+- [ ] Every scheduled job runs through the real queue; a job run twice does nothing the second time; a failed message
+      reaches the dead-letter queue and raises an alarm
+- [ ] Photos upload and display; their links expire
+- [ ] A deploy during use loses no requests; rolling back to the previous image works
+- [ ] Database restore tried from a backup
+- [ ] `env-down.sh` leaves nothing billable beyond `foundation`; `env-up.sh` then works again from nothing
+- [ ] Load check (rate limits add database work)
+- [ ] Penetration basics: [../security-baseline.md](../security-baseline.md), `/admin` closed from outside

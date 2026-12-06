@@ -1,5 +1,7 @@
 # Cutover plan: freeze, purge, re-import, switch
 
+The infrastructure steps around this are in [infra/](infra/README.md).
+
 Decision D24: no continuous sync. The import is a snapshot, so the old system must stop taking writes while the final copy is
 taken. Everything before that is rehearsal.
 
@@ -34,8 +36,8 @@ taken. Everything before that is rehearsal.
 | Expiry job: leave off, or review `expirable_applications()` first (it would expire every open application older than 7 days at once) | A29 |
 | Collection alerts will start sending for real: confirm the message list and the help line | A32 |
 | MTN stays off; Airtel credentials, PIN and callback secret set; the callback URL given to Airtel and Africa's Talking points at the new host | A32, A33 |
-| The same `JWT_SECRET` in both systems so existing sessions survive (D8); `CALLBACK_SHARED_SECRET`, `SECRET_KEY`, `ALLOWED_HOSTS`, `TRUSTED_PROXY_COUNT` set | security baseline |
-| **Not built yet:** the live Firebase push backend and the live email backend (push messages to borrowers will not be delivered until the Firebase one exists); Sentry hookup check; container image, deploy pipeline, SQS queue and permissions (D25), logging, backups, a single Celery beat; infrastructure redesign (D26). The web process is `uvicorn`, as in the Dockerfile | Phase 3 work |
+| Secrets in AWS Secrets Manager, no `.env` (D29): the same `JWT_SECRET` in both systems so existing sessions survive (D8), `CALLBACK_SHARED_SECRET`, `SECRET_KEY`; `ALLOWED_HOSTS`, `TRUSTED_PROXY_COUNT` set by Terraform | [infra/target.md](infra/target.md#secrets) |
+| **Not built yet:** container image (never built), deploy pipeline, SQS queue and permissions (D25), logging, backups, a single Celery beat; infrastructure redesign (D26). The web process is `uvicorn`, as in the Dockerfile | Phase 3 work |
 | A short, agreed maintenance window and who is on hand | |
 
 ## The day

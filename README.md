@@ -31,6 +31,7 @@ The existing `umf-backend` and `umf-backend-jobs` code is **not modified**. They
 | [autonomous-decisions.md](autonomous-decisions.md) | Every decision made without you, for review (A1 to A24) |
 | `phase-N-plan.md`, `phase-N-uat.md` | Per-phase plan and ticked-off UAT record (phases 0, 1, 2a done) |
 | [standards-alignment.md](standards-alignment.md) | Gaps against the `centenary` standard and the proposed order (D26) |
+| [infra/](infra/README.md) | New infrastructure: current estate, design, staging, production switch-over, retiring the old |
 | [roadmap.md](roadmap.md) | Phased plan from contract snapshot to retiring Flask and the jobs repo |
 | [risks-and-open-questions.md](risks-and-open-questions.md) | Risks, mitigations, and unresolved questions |
 

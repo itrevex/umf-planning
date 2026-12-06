@@ -110,7 +110,6 @@ In `umf-dashboard/development.env` set `GATSBY_APP_SERVER=http://localhost:5001/
 - [ ] CSV export downloads and matches the screen
 - [ ] Set a branch target and a portfolio
 - [ ] Create and delete a user; create and delete a role
-- [ ] A status change made elsewhere updates on screen without refresh (`/stream`)
 
 ## 5. Mobile app
 

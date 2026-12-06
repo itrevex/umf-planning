@@ -55,6 +55,7 @@ Status values: **Agreed**, **Proposed** (recommended, not yet confirmed), **Supe
 - **Status:** Proposed
 - **Decision:** Implement PyJWT-based auth that issues and accepts tokens identical to Flask-JWT-Extended's: same secret, same claims, headers plus the `access_token_cookie` cookie. Do not migrate to Django's `User` model for API users.
 - **Why:** Existing sessions and tokens must keep working through cutover.
+- **Update (2026-12-01):** For staff this is replaced by D22: they **are** Django users (`users.Lender` is `AUTH_USER_MODEL`, with groups and permissions). Borrowers stay outside Django's user model (your choice). Only the token format part still stands.
 
 ### D9: Port by domain, cut over incrementally
 - **Date:** 2026-11-14
@@ -167,3 +168,77 @@ Status values: **Agreed**, **Proposed** (recommended, not yet confirmed), **Supe
 - **Status:** Agreed (your instruction)
 - **Decision:** Five wrong passwords block the account name for 15 minutes, then 1 hour, 5 hours and 30 days ("1 month") on each further set of five. A successful login starts again. An admin removes a block in Django admin (Login blocks, or the "Remove login block" action on a staff member).
 - **Consequences:** Anyone who knows a staff phone number or email can get it blocked for 30 days with 20 wrong guesses spread over about 6 hours, until an admin removes it. Email and phone are counted separately. The Django admin login itself is not covered. Differs from Flask (15 minutes only).
+
+## D28. Where the new infrastructure lives (2026-12-01)
+
+- **Decision:** London (`eu-west-2`), the existing AWS account, a new Terraform repository `umf-app-iac`. dbt is not used and is not carried over. Plans: [infra/](infra/README.md).
+- **Why:** the production data and API are already in London; the user's requirement is that data is in Europe.
+- **Note:** London is not in the EU. A requirement that says "EU" would mean Frankfurt.
+
+## D29. Secrets come from AWS Secrets Manager at runtime; no `.env` files (2026-12-01)
+
+- **Status:** Agreed (your instruction)
+- **Decision:** As `centenary`: one runtime secret per environment, passed to the container as `RUNTIME_CONFIG` at the version labelled `LIVE`; database credentials in their own secrets. See [infra/target.md](infra/target.md#secrets).
+- **Consequences:** The app reads the task environment, then the runtime secret, then a default. Locally no secrets are needed.
+
+## D30. Photos are private (2026-12-01)
+
+- **Status:** Agreed
+- **Decision:** The photo bucket is private. The database keeps plain addresses; the API returns signed ones that expire (1 hour by default). The mobile app and dashboard need no change.
+- **Consequences:** A copied link stops working. A viewed photo gets a new address on each request, so apps download it again. The Django admin shows the plain address, which will not open.
+
+## D31. People sign in through IAM Identity Center (2026-12-01)
+
+- **Status:** Agreed (your instruction). Not yet done.
+- **Decision:** IAM users are removed in favour of IAM Identity Center, in the order in [infra/access.md](infra/access.md).
+
+## D32. Staging is ephemeral (2026-12-01)
+
+- **Status:** Agreed (your instruction)
+- **Decision:** Staging is created when needed, such as while testing this migration, and destroyed afterwards. Registry, secrets, certificate and buckets stay in a small `foundation` stack. Production is always on.
+- **Why:** Cost: about 95 a month if left on, a few dollars a month when down (estimates).
+- **Consequences:** Bringing it up must be one command and loads a masked database each time. A deploy never creates it. Staging builds of the apps do not work while it is down.
+
+## D33. All infrastructure is managed by Terraform in `umf-app-iac` (2026-12-01)
+
+- **Status:** Agreed (your instruction)
+- **Decision:** A new VPC and a secure rebuild. Everything that stays is in `umf-app-iac`; roles and resources that do not serve the app are deleted. What will be deleted is not imported first (see [infra/inventory.md](infra/inventory.md)).
+- **Consequences:** No changes by hand once Terraform manages a resource. IAM Identity Center stays in the management account.
+
+## D34. The `/stream` live feed is removed (2026-12-01)
+
+- **Status:** Agreed (your choice)
+- **Decision:** The new backend has no `/stream`; the dashboard and mobile code for it is deleted. This is a deliberate exception to D2 (unchanged contract).
+- **Why:** It needed no sign-in, and nothing used what it sent: the dashboard ignored the messages and the mobile app never opened it. Borrowers learn of payment results by push notification.
+- **Consequences:** No long-lived connections to run behind the load balancer. If live updates are wanted later, build them with sign-in and per-user filtering.
+
+## D35. Repayment cadence and penalty rule are set per loan (2026-12-02)
+
+UMF's rule (`umf-backend/penalty calculations.pdf`): 0.15% a day on the **principal balance in arrears**, posted every day
+while principal is in arrears; interest is never part of the base. Built as `PrincipalInArrearsRule` beside the old
+`LegacyPenaltyRule`; supersedes the "arrives in Phase 5" note in D16.
+
+- Each loan stores `cadence` (`weekly` default, or `monthly`), `instalment_count` and `penalty_rule`, copied from
+  configuration when the loan is made. Loans that already exist keep weekly, their derived count and the old rule, so
+  nothing running is recalculated differently. Changing a setting only affects loans made afterwards.
+- Monthly means one instalment per calendar month (same day, last day of a short month); the final due date is the loan's
+  end date, moved to a working day. Weekly is unchanged: seven-day periods.
+- A missed instalment of either cadence charges the rate on its unpaid principal from the day after it fell due (plus
+  `penalty.grace_days`), up to `penalty.arrears_max_days` (0 = no cap), rounded up to `penalty.arrears_rounding_step`
+  (1: whole shillings, so UMF's example stays 12).
+- Payments clear interest first, then principal, oldest instalment first, then penalties. Computed from the payment list
+  each night, so corrected or back-dated payments just work.
+- `cadence` and `penalty_rule` are enums (`Cadence`, `PenaltyRule`) in the model and in GraphQL (`LoanCadenceType`:
+  WEEKLY, MONTHLY; `PenaltyRuleType`: TOTAL_PRINCIPAL, PRINCIPAL_IN_ARREARS), not free text.
+- Added to the GraphQL schema, additively: `Loan.cadence`, `instalmentCount`, `instalmentsInArrears`, `penaltyRule`,
+  `principalInArrears` (what is late today) and `dailyPenalty` (what one more day costs); `LoanQuote.cadence`,
+  `instalmentCount`; quote input `cadence`, `instalments`. The schema contract test lists them as deliberate additions.
+- Removed settings that nothing read: `penalty.new_rule_effective_from`, `cadence.weeks_per_month`.
+- SMS reminders use each instalment's due date. A loan not yet paid out follows a quote change to its end date too.
+- The loan agreement (clauses 3 and 6) says the whole amount is due at the Due Date and charges 0.15% on principal unpaid
+  after it; the per-instalment rule needs new wording that UMF approves.
+- Screens follow the loan (2026-12-02): the dashboard quote editor picks weekly or monthly (months for monthly), loan terms
+  show the repayment, the schedule table and the "Instalment Arrears" tab use week or month, and the waive-penalty dialog
+  shows the principal in arrears and the daily penalty. The mobile loan screen words itself the same way and tells the
+  borrower what is overdue and what it costs a day. Draft agreement wording (clauses 1.2, 3, 4, 6) is in the mobile app;
+  UMF must approve it before release.

@@ -46,7 +46,7 @@ One-time codes are stored hashed. Counts are changed by a single atomic upsert, 
 - [ ] `/healthcheck` returns exactly `{"status":"success"}` with no system details; `/healthcheck/details` requires a lender token with `view_dashboard`.
 - [ ] `/environment` and `/sentry-debug` do not exist in production (404). Do not port them.
 - [ ] Security headers: `X-Content-Type-Options`, `X-Frame-Options`, `Strict-Transport-Security`.
-- [ ] `/stream` events carry only transaction id and status (no message text or amounts). `STREAM_REQUIRE_AUTH` toggle, `MAX_STREAMS` (200), `STREAM_POLL_SECONDS` (15).
+- [x] `/stream` is removed (D34): there is no event feed to secure.
 
 ### Payment callbacks
 - [ ] `/airtel`, `/airtel_collect`, `/mtn_collect`, `/mtn_disburse`, `/africaistalking` return 401 without the shared secret. Secret accepted as `X-Callback-Secret` header (preferred) or `?token=` query parameter. The provider callback URLs are already registered with `?token=`, so **keep accepting both**.
