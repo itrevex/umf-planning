@@ -20,8 +20,8 @@ Built and tested on 2026-12-01 (not yet committed):
 Still to do:
 
 - [ ] Tests in CI: put the masked database in a private bucket for CI to fetch (today they run only on commit and push)
-- [ ] A command that creates the restricted (and monitoring) database users
-- [ ] `deploy.yml` (build, push, provision the user, migrate, `sync_schedules`, roll, smoke test), once the Terraform names exist
+- [x] `manage.py provision_app_db_user` (2026-12-06): creates or updates the restricted application user (rows only, no schema changes) and the monitoring user (`pg_monitor` only) from the foundation secrets, in one transaction, every deploy, before migrate. Default privileges cover tables the master creates later. 18 tests against a real local Postgres. **Not yet run on RDS**: if `GRANT pg_monitor` is refused there, the deploy log says so and nothing is changed
+- [x] `deploy.yml` written 2026-12-06 (not yet run): builds the ARM64 image and pushes it on every push to `staging`; **if staging is up** it also registers task definitions, creates the database users, migrates (as the database owner), runs `sync_schedules`, rolls both services and smoke-tests. With staging down it only pushes the image. Helper: `scripts/ecs_run_task.sh`
 - [ ] Import from a database on a **different server**, runnable as a one-off task with `psql` and `pg_dump` 18
 - [ ] Alert when a daily job does not finish
 - [x] `/stream` removed from the app, dashboard and mobile (D34)
@@ -32,11 +32,15 @@ Still to do:
       TFLint, Checkov and CI pass. Infracost: about $6 a month fixed, plus GuardDuty and audit events by use
 - [x] **Applied** (2026-12-06, `umf-sso` profile): state, `account`, `foundation` staging. `foundation staging plan` now shows `No changes.`
 - [x] `platform` for staging written and tested offline (2026-12-06): network, database, queue, load balancer with WAF, cluster. Plan: 58 to add. Not applied yet; priced by Infracost at about $82 a month if left on
-- [ ] `backend` for staging (web and worker services, task roles, logs); then `observability` (Grafana)
+- [x] `backend` for staging written and tested offline (2026-12-06): web and worker services, roles, logs, the pipeline's deploy permissions; `env-up.sh` applies it after `platform`. Not planned against the account yet (needs the platform's new outputs applied first); Infracost $24 a month
+- [ ] `observability` (Grafana)
 - [x] `env-up.sh` and `env-down.sh` for the platform; `env-down.sh staging --check` lists billable leftovers; both refuse production
-- [ ] `env-up.sh` / `env-down.sh` as manual workflows too; daily "still running" check; the rest of `env-up.sh` once `backend` exists (load masked database, users, migrate, `sync_schedules`, deploy, smoke test)
+- [x] `env-up.sh` now starts the deploy workflow after the stacks and waits for it (users, migrate, `sync_schedules`, roll, smoke test); `--no-deploy` skips it
+- [x] Day-to-day helpers in `umf-app-iac/scripts` (2026-12-06): `restart_backend.sh` (check the new secret version against the app's start-up rules, move `LIVE`, restart; `--rollback`), `run_backend_command.sh` (one-off `manage.py` as a task, with its log), `backend_shell.sh` (ECS Exec), all asking first on production
+- [ ] `env-up.sh` / `env-down.sh` as manual workflows too; daily "still running" check
+- [ ] Load the masked database into staging (a one-off task with the PostgreSQL 18 client; decision: client in the app image or a separate small image)
 - [ ] Put the masked database in the foundation bucket, and the task that loads it
-- [ ] `deploy.yml` skips the deploy when the environment is down
+- [x] `deploy.yml` skips the deploy when the environment is down (it asks ECS; the pipeline's ECS permission goes with the environment)
 - [ ] The task role may read and write the photo bucket (signed links work only for what the role may read)
 - [ ] Compliance tests (region, database private and encrypted, TLS, no public buckets), TFLint, Checkov; CI applies on the `staging` branch
 - [ ] Price it with Infracost and compare with [target.md](target.md)

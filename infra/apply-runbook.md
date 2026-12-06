@@ -232,7 +232,25 @@ log bucket, the WAF and its association, the `backend-test.umfapp.com` record, t
 10 minutes. **Stop** on any `destroy`, `must be replaced`, or a different count.
 
 After it applies: `curl -s -o /dev/null -w "%{http_code}\n" https://backend-test.umfapp.com/healthz` returns `503` (the
-load balancer is up and has no web tasks yet). That is expected until the backend stack exists.
+load balancer is up and has no web tasks yet). That is expected until the backend stack is applied.
+
+**Then the services.** `env-up.sh` now applies the `backend` stack after `platform`. Before it starts it checks, and
+refuses with instructions if not:
+
+1. Foundation has no pending change.
+2. There is an image in the registry (`umf-staging-backend`): the first push from `umf-backend-app`'s pipeline on the
+   `staging` branch, built for **ARM64**. Or name one with `--image-tag`.
+3. The runtime secret `umf-staging/backend/runtime` has a version labelled `LIVE`. It is made empty by foundation and survives
+   `env-down.sh`, so this is **once per environment**: `./scripts/init-runtime-secret.sh staging` (add `--dry-run` to see
+   what it would write). It generates new random secrets, uses dummy provider values and a placeholder Firebase credential
+   (or `--firebase-file` a test project's), saves them as a version and labels it `LIVE`. It never overwrites and never
+   prints a value. Staging never sends SMS or moves money (`console`).
+
+The first run also shows a small platform change: new **outputs** only (`cluster_arn`, `queue_name`), no resources. The
+backend plan is about 21 resources (log groups, five roles, three task definitions, two services, autoscaling, three SSM
+parameters, the pipeline's deploy policy); I could not plan it exactly before the platform outputs exist, so read it and
+**stop** on any `destroy` or `must be replaced`. Once it applies, `/healthz` returns `200`. Anything that uses the database
+fails until the users, schema and masked data are loaded (not scripted yet); the web task's health check does not use it.
 
 **Take it down:**
 
