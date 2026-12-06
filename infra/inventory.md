@@ -14,7 +14,8 @@ Stack `account` (never destroyed with an environment, `prevent_destroy`):
 |---|---|
 | Route 53 zone `umfapp.com` and the records that stay | apex, `www`, `staging`, `privacy` (all Firebase), Google verification, certificate validation |
 | GitHub OIDC provider | Deploy roles are new |
-| New: CloudTrail trail, state bucket and key, budgets | |
+| New: CloudTrail trail, state bucket and key, budgets | Applied 2026-12-06. Also GuardDuty (London, `us-east-1`, `us-east-2`; the two US ones go in stage 3) |
+| New: `foundation` staging (key, ECR, secrets, certificate, photo and seed buckets, deploy role) | Applied 2026-12-06 |
 
 ## Replaced: new one built, old one deleted after switch-over
 

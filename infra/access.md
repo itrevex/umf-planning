@@ -25,6 +25,10 @@ running; to deploy that repository again, reactivate it).
 5. Delete the users and the empty groups `api-access` and `umf-mobile-bucket-write`.
 6. After switch-over: delete `s3-bucket` and `terraform`; remove AWS keys from GitHub secrets.
 
+**2026-12-06:** `isaac`, `Rogers` and `Victor` deactivated, not deleted: inline deny-all policy `deactivated-2026-12-06`, Victor's two
+keys and CodeCommit credential set to Inactive. They get new access through Identity Center. **Delete the three users after
+2026-12-20**, once nobody needs them back. To undo: remove that inline policy and reactivate Victor's keys.
+
 Root stays (it has MFA and no keys). Deactivating is reversible; deleting is not.
 
 ## CI roles

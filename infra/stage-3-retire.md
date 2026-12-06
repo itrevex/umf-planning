@@ -18,5 +18,6 @@ Rule for every item: confirm nothing uses it (metrics, logs, DNS), take a copy i
 | 10 | Archive `umf-backend`, `umf-backend-jobs`, `umf-dbt`, the `umf-iac` and `umfapp-iac` repositories | Tag the last deployed commits |
 | 11 | Old S3 dashboard: the `dashboard.` and `umf-dashboard-test.` distributions, records and buckets; the dashboard's `main.yml` | Can be done at any time. Redirect `dashboard.umfapp.com` to `www.umfapp.com` if people still use it |
 | 12 | Application: drop the import tooling and the old-behaviour contract recordings | |
+| 13 | GuardDuty in `us-east-1` and `us-east-2`: delete `module.threat_detection_us_east_1` and `_us_east_2`, and the `aws.us_east_1` / `aws.us_east_2` provider aliases, in `umf-app-iac/stacks/account` (`main.tf`, `versions.tf`, `outputs.tf`) | Only after items 5 and 7 are done, so nothing is left in those regions. Plan will show the destroys; London stays. Update the runbook's regions list (section 2 and check 2.2.5) |
 
 Keep: the `umfapp.com` zone and the websites on Firebase (`www`, `staging`, `privacy`).

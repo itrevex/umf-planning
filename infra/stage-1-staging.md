@@ -30,7 +30,7 @@ Still to do:
 
 - [x] `umf-app-iac` created and pushed (private): state bootstrap, `account` and `foundation` written; offline tests,
       TFLint, Checkov and CI pass. Infracost: about $6 a month fixed, plus GuardDuty and audit events by use
-- [ ] **Apply them** (needs the `umf-sso` profile): state, then `account`, then `foundation` staging
+- [x] **Applied** (2026-12-06, `umf-sso` profile): state, `account`, `foundation` staging. `foundation staging plan` now shows `No changes.`
 - [ ] `foundation`, `platform`, `backend` for staging; then `observability` (Grafana)
 - [ ] `env-up.sh` and `env-down.sh`, as manual workflows too; daily "still running" check; refuse production
 - [ ] Put the masked database in the foundation bucket, and the task that loads it
