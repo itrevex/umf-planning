@@ -38,7 +38,7 @@ Still to do:
 - [x] `env-up.sh` now starts the deploy workflow after the stacks and waits for it (users, migrate, `sync_schedules`, roll, smoke test); `--no-deploy` skips it
 - [x] Day-to-day helpers in `umf-app-iac/scripts` (2026-12-06): `restart_backend.sh` (check the new secret version against the app's start-up rules, move `LIVE`, restart; `--rollback`), `run_backend_command.sh` (one-off `manage.py` as a task, with its log), `backend_shell.sh` (ECS Exec), all asking first on production
 - [ ] `env-up.sh` / `env-down.sh` as manual workflows too; daily "still running" check
-- [ ] Load the masked database into staging (a one-off task with the PostgreSQL 18 client; decision: client in the app image or a separate small image)
+- [x] Load the masked database into staging (2026-12-06, decision: PostgreSQL 18 client in the app image, ~40 MB; legacy dump as the source): `umf-backend-app/scripts/load_masked_db.sh` runs in the db-provision task (new task role reads only the seed bucket, staging only) and is started by `umf-app-iac/scripts/load_masked_data.sh`. **Not yet run**: needs the image rebuilt, a backend apply, and the masked dump uploaded to the seed bucket
 - [ ] Put the masked database in the foundation bucket, and the task that loads it
 - [x] `deploy.yml` skips the deploy when the environment is down (it asks ECS; the pipeline's ECS permission goes with the environment)
 - [ ] The task role may read and write the photo bucket (signed links work only for what the role may read)
