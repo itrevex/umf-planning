@@ -91,8 +91,9 @@ daily job that did not finish** (a crashed run is not retried).
 
 ## Sizes and cost
 
-Rough monthly estimates in US dollars, before tax, from list prices and `centenary`'s figures. **Not priced with
-Infracost** (it did not respond); price the Terraform before applying it. They **exclude the observability stack**.
+Rough monthly estimates in US dollars, before tax, from list prices and `centenary`'s figures. Infracost priced the
+staging `platform` stack on 2026-12-06 at **$82** (NAT 37, load balancer 19, database 16, WAF 10), in line with the table;
+the services (Fargate) come with the `backend` stack. They **exclude the observability stack**.
 The staging column is what it would cost if left on all month.
 
 | Item | Staging | Production |

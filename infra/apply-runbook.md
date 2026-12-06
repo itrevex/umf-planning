@@ -201,6 +201,50 @@ Cost: about $4 a month (keys, secrets, storage).
 
 ---
 
+## 3A. Staging platform (network, database, load balancer) - when you want staging up
+
+Not part of the first apply. Costs **about $3 a day** while it exists (Infracost: $82 a month if left on). Needs sections 1 to 3 done.
+
+**First, one small change to foundation.** The database's logs are encrypted with the foundation key, and the key's policy
+must allow CloudWatch Logs. `env-up.sh` refuses to run until this is applied.
+
+```
+./scripts/tf-stack.sh foundation staging plan -out=tfplan
+```
+
+**Expect:** `Plan: 0 to add, 1 to change, 0 to destroy.` The one change is `module.application_key.aws_kms_key.this[0]`, and its
+policy gains one statement, `AllowCloudWatchLogs`, for `logs.eu-west-2.amazonaws.com`. **Stop** if anything else changes.
+
+```
+./scripts/tf-stack.sh foundation staging apply tfplan
+```
+
+**Then bring the platform up:**
+
+```
+./scripts/env-up.sh staging
+```
+
+It prints the plan and waits for `yes`. **Expect:** `Plan: 58 to add, 0 to change, 0 to destroy.` (VPC and subnets, one NAT
+gateway, the S3 endpoint, security groups, the PostgreSQL 18 instance `umf-staging` with its parameter group and two log
+groups, the task queue and its dead-letter queue, the load balancer with two listeners, two admin/metrics block rules, its
+log bucket, the WAF and its association, the `backend-test.umfapp.com` record, the ECS cluster). The database takes about
+10 minutes. **Stop** on any `destroy`, `must be replaced`, or a different count.
+
+After it applies: `curl -s -o /dev/null -w "%{http_code}\n" https://backend-test.umfapp.com/healthz` returns `503` (the
+load balancer is up and has no web tasks yet). That is expected until the backend stack exists.
+
+**Take it down:**
+
+```
+./scripts/env-down.sh staging
+```
+
+Type `destroy staging`. It destroys the platform (the database goes with no final snapshot), then lists anything billable
+still present. `./scripts/env-down.sh staging --check` runs only that check and changes nothing. Foundation stays.
+
+---
+
 ## 4. When you finish
 
 Tell me "applied" with anything that looked different. Then I will (1) update `planning/infra/inventory.md` and the stage-1
