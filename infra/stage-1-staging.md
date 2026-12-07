@@ -34,6 +34,13 @@ Still to do:
 - [x] `platform` for staging written and tested offline (2026-12-06): network, database, queue, load balancer with WAF, cluster. Plan: 58 to add. Not applied yet; priced by Infracost at about $82 a month if left on
 - [x] `backend` for staging written and tested offline (2026-12-06): web and worker services, roles, logs, the pipeline's deploy permissions; `env-up.sh` applies it after `platform`. Not planned against the account yet (needs the platform's new outputs applied first); Infracost $24 a month
 - [ ] `observability` (Grafana)
+- [ ] **Alarms for "the app cannot load its forms"** (2026-12-07; the mobile app is built from server-sent forms, so this is
+      what clients feel first): ALB 5xx rate and "no healthy target" alarms; a metric filter on `/ecs/umf-<env>/backend-web`
+      for errors on the `form` query; a latency alarm on `form`; all notifying an SNS topic that emails the team.
+      App side (2026-12-07): `umf_mobile/src/utils/crashlytics.tsx` now reports to **Sentry (EU)**, tagged `kind` / `cause` /
+      `form`, no personal data; it stays off until a `SENTRY_DSN` is set in the app's env files. To do (needs a Sentry
+      account): create the project, put the DSN in `.env.staging` / `.env.production`, add alert rules (`cause:http_5xx`
+      to the team at once; `cause:offline` as a daily count)
 - [x] `env-up.sh` and `env-down.sh` for the platform; `env-down.sh staging --check` lists billable leftovers; both refuse production
 - [x] `env-up.sh` now starts the deploy workflow after the stacks and waits for it (users, migrate, `sync_schedules`, roll, smoke test); `--no-deploy` skips it
 - [x] Day-to-day helpers in `umf-app-iac/scripts` (2026-12-06): `restart_backend.sh` (check the new secret version against the app's start-up rules, move `LIVE`, restart; `--rollback`), `run_backend_command.sh` (one-off `manage.py` as a task, with its log), `backend_shell.sh` (ECS Exec), all asking first on production

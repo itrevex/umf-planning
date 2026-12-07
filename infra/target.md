@@ -86,7 +86,7 @@ As `centenary`; **no `.env` files anywhere** (not on servers, not written by CI)
 | WAF | Test with real traffic: its default body-size and per-address rules can block large queries, provider callbacks, and many phones behind one mobile-network address |
 | Observability | CloudWatch alarms and Sentry (EU) from the start, then the `observability` stack as `centenary`: Prometheus, Loki and Grafana on ECS |
 
-Alarms from day one: API errors and no healthy task, database storage and CPU, messages in the dead-letter queue, and **a
+Alarms from day one: API errors and no healthy task, **forms that fail to load** (the mobile app cannot show a page without them), database storage and CPU, messages in the dead-letter queue, and **a
 daily job that did not finish** (a crashed run is not retried).
 
 ## Sizes and cost

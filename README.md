@@ -24,6 +24,7 @@ The existing `umf-backend` and `umf-backend-jobs` code is **not modified**. They
 | [current-system.md](current-system.md) | Inventory of the Flask backend, the jobs repo, and the consumers |
 | [target-architecture.md](target-architecture.md) | Django project structure, layering rules, Celery, DB connection |
 | [security-baseline.md](security-baseline.md) | Security behaviours the new app must match, and cutover implications |
+| [dashboard-second-factor.md](dashboard-second-factor.md) | Plan for authenticator-app sign-in on the dashboard (after cutover) |
 | [configurations-app.md](configurations-app.md) | DB-backed configuration: what moves out of env, registry design, value inventory |
 | [celery-jobs.md](celery-jobs.md) | Job-by-job plan for replacing `umf-backend-jobs` |
 | [penalty-and-cadence.md](penalty-and-cadence.md) | New penalty rule and weekly cadence, gap analysis, open business questions |
@@ -53,3 +54,4 @@ The existing `umf-backend` and `umf-backend-jobs` code is **not modified**. They
 - **2026-11-21 (build):** Phases 0, 1 and slice 2a built, tested (285 tests, 99.6% coverage) and UAT'd. Code is in `../umf-backend-app` (not committed or pushed). See the roadmap progress table.
 
 - **2026-12-01:** Redis dropped for Postgres and SQS (D25). Standardising on `centenary`, with an infrastructure redesign (D26). Phase plans and UAT records describe the system as it was when written.
+- **2026-12-06:** Dashboard second factor decided: authenticator app (TOTP), after the cutover. See `dashboard-second-factor.md`.
